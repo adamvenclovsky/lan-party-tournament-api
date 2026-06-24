@@ -40,14 +40,14 @@ does not include authentication, database persistence, or a frontend UI.
 
 ```text
 HTTP request
-    │
-    ▼
+    |
+    v
 main.py       Routes, response models, status codes, HTTP error mapping
-    │
-    ▼
+    |
+    v
 services.py   Tournament rules and leaderboard calculations
-    │
-    ▼
+    |
+    v
 store.py      In-memory repository for tournaments, players, and matches
 ```
 
@@ -59,6 +59,7 @@ small and do not implement tournament rules.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
+| `GET` | `/` | Show basic API information and useful links |
 | `GET` | `/health` | Check API availability |
 | `POST` | `/tournaments` | Create a tournament |
 | `GET` | `/tournaments` | List tournaments |
@@ -70,8 +71,8 @@ small and do not implement tournament rules.
 | `POST` | `/matches/{match_id}/result` | Record a match result |
 | `GET` | `/tournaments/{tournament_id}/leaderboard` | Get current standings |
 
-FastAPI also exposes interactive documentation at `/docs` while the server is
-running.
+Opening `/` shows basic API information. `/health` is the machine-readable
+health check, and `/docs` opens FastAPI's interactive Swagger UI.
 
 ## Example API flow
 
@@ -134,23 +135,32 @@ Windows PowerShell equivalent:
 
 ```powershell
 $env:PYTHONPATH="src"
-uvicorn app.main:app --reload
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
 The API is available at `http://127.0.0.1:8000`.
+
+If port 8000 is occupied locally, use port 8001:
+
+```powershell
+$env:PYTHONPATH="src"
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
 
 ## Running tests
 
 Run the service-layer unit tests:
 
-```bash
-pytest tests/unit
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/unit
 ```
 
-Tavern tests require a real server. Start Uvicorn in one terminal, then run:
+Tavern tests require a running API server. On Windows, the local helper starts
+Uvicorn on port 8001, waits for `/health`, runs all Tavern scenarios, and stops
+only the server process it created:
 
-```bash
-pytest tests/*.tavern.yaml --tavern-global-cfg tests/tavern-global-cfg.yaml
+```powershell
+.\scripts\run-local-api-tests.ps1
 ```
 
 The Tavern suite covers the health check, a complete four-player tournament,

@@ -100,3 +100,10 @@ class Leaderboard(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
+
+
+class ApiInfoResponse(BaseModel):
+    name: str
+    status: str
+    docs: str
+    health: str

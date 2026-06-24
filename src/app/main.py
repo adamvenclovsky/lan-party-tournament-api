@@ -10,6 +10,7 @@ from app.errors import (
     TournamentNotFoundError,
 )
 from app.models import (
+    ApiInfoResponse,
     HealthResponse,
     Leaderboard,
     Match,
@@ -40,6 +41,16 @@ def not_found(detail: str) -> HTTPException:
 
 def conflict(detail: str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
+
+
+@app.get("/", response_model=ApiInfoResponse)
+def api_info() -> ApiInfoResponse:
+    return ApiInfoResponse(
+        name="LAN Party Tournament API",
+        status="ok",
+        docs="/docs",
+        health="/health",
+    )
 
 
 @app.get("/health", response_model=HealthResponse)

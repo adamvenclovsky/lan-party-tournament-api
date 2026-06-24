@@ -1,7 +1,19 @@
 ---
-test_name: Health endpoint reports that the API is ready
+test_name: API information and health endpoints report that the API is ready
 
 stages:
+  - name: Get basic API information
+    request:
+      url: "{base_url}/"
+      method: GET
+    response:
+      status_code: 200
+      json:
+        name: LAN Party Tournament API
+        status: ok
+        docs: /docs
+        health: /health
+
   - name: Check API health
     request:
       url: "{base_url}/health"
