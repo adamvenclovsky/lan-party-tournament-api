@@ -1,0 +1,105 @@
+---
+test_name: API returns clear errors for missing resources and invalid operations
+
+stages:
+  - name: Unknown tournament returns 404
+    request:
+      url: "{base_url}/tournaments/not-a-real-tournament"
+      method: GET
+    response:
+      status_code: 404
+      json:
+        detail: Tournament not found
+
+  - name: Unknown match returns 404
+    request:
+      url: "{base_url}/matches/not-a-real-match/result"
+      method: POST
+      json:
+        player1_score: 1
+        player2_score: 0
+    response:
+      status_code: 404
+      json:
+        detail: Match not found
+
+  - name: Negative score returns 422
+    request:
+      url: "{base_url}/matches/not-a-real-match/result"
+      method: POST
+      json:
+        player1_score: -1
+        player2_score: 0
+    response:
+      status_code: 422
+
+  - name: Create an error-case tournament
+    request:
+      url: "{base_url}/tournaments"
+      method: POST
+      json:
+        name: Error Cases LAN
+        game: Counter-Strike 2
+    response:
+      status_code: 201
+      save:
+        json:
+          error_tournament_id: id
+
+  - name: Add one player
+    request:
+      url: "{base_url}/tournaments/{error_tournament_id}/players"
+      method: POST
+      json:
+        nickname: Solo
+    response:
+      status_code: 201
+
+  - name: Duplicate nickname returns 409
+    request:
+      url: "{base_url}/tournaments/{error_tournament_id}/players"
+      method: POST
+      json:
+        nickname: Solo
+    response:
+      status_code: 409
+      json:
+        detail: Player nickname already exists in this tournament
+
+  - name: Generating matches without enough players returns 409
+    request:
+      url: "{base_url}/tournaments/{error_tournament_id}/matches/generate"
+      method: POST
+    response:
+      status_code: 409
+      json:
+        detail: At least two players are required
+
+  - name: Add a second player
+    request:
+      url: "{base_url}/tournaments/{error_tournament_id}/players"
+      method: POST
+      json:
+        nickname: Rival
+    response:
+      status_code: 201
+
+  - name: Generate matches once
+    request:
+      url: "{base_url}/tournaments/{error_tournament_id}/matches/generate"
+      method: POST
+    response:
+      status_code: 201
+      json:
+        tournament_id: "{error_tournament_id}"
+        created: 1
+        matches: !anylist
+
+  - name: Generating matches twice returns 409
+    request:
+      url: "{base_url}/tournaments/{error_tournament_id}/matches/generate"
+      method: POST
+    response:
+      status_code: 409
+      json:
+        detail: Matches have already been generated

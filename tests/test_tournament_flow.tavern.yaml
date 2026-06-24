@@ -1,0 +1,220 @@
+---
+test_name: Complete a four-player round-robin tournament
+
+stages:
+  - name: Create a tournament
+    request:
+      url: "{base_url}/tournaments"
+      method: POST
+      json:
+        name: Portfolio LAN Final
+        game: Quake III Arena
+    response:
+      status_code: 201
+      json:
+        id: !anystr
+        name: Portfolio LAN Final
+        game: Quake III Arena
+        created_at: !anystr
+      save:
+        json:
+          tournament_id: id
+
+  - name: Add Alice
+    request:
+      url: "{base_url}/tournaments/{tournament_id}/players"
+      method: POST
+      json:
+        nickname: Alice
+    response:
+      status_code: 201
+      json:
+        id: !anystr
+        tournament_id: "{tournament_id}"
+        nickname: Alice
+
+  - name: Add Bob
+    request:
+      url: "{base_url}/tournaments/{tournament_id}/players"
+      method: POST
+      json:
+        nickname: Bob
+    response:
+      status_code: 201
+      json:
+        id: !anystr
+        tournament_id: "{tournament_id}"
+        nickname: Bob
+
+  - name: Add Carol
+    request:
+      url: "{base_url}/tournaments/{tournament_id}/players"
+      method: POST
+      json:
+        nickname: Carol
+    response:
+      status_code: 201
+      json:
+        id: !anystr
+        tournament_id: "{tournament_id}"
+        nickname: Carol
+
+  - name: Add Dave
+    request:
+      url: "{base_url}/tournaments/{tournament_id}/players"
+      method: POST
+      json:
+        nickname: Dave
+    response:
+      status_code: 201
+      json:
+        id: !anystr
+        tournament_id: "{tournament_id}"
+        nickname: Dave
+
+  - name: Verify four registered players
+    request:
+      url: "{base_url}/tournaments/{tournament_id}/players"
+      method: GET
+    response:
+      status_code: 200
+      json:
+        count: 4
+        items: !anylist
+
+  - name: Generate the round-robin schedule
+    request:
+      url: "{base_url}/tournaments/{tournament_id}/matches/generate"
+      method: POST
+    response:
+      status_code: 201
+      json:
+        tournament_id: "{tournament_id}"
+        created: 6
+        matches: !anylist
+
+  - name: Fetch and save deterministic match IDs
+    request:
+      url: "{base_url}/tournaments/{tournament_id}/matches"
+      method: GET
+    response:
+      status_code: 200
+      json:
+        count: 6
+        items: !anylist
+      save:
+        json:
+          match_1_id: items[0].id
+          match_2_id: items[1].id
+          match_3_id: items[2].id
+          match_4_id: items[3].id
+          match_5_id: items[4].id
+          match_6_id: items[5].id
+
+  - name: Alice beats Bob
+    request:
+      url: "{base_url}/matches/{match_1_id}/result"
+      method: POST
+      json: &one_zero
+        player1_score: 1
+        player2_score: 0
+    response:
+      status_code: 200
+      json:
+        id: "{match_1_id}"
+        tournament_id: "{tournament_id}"
+        player1_id: !anystr
+        player2_id: !anystr
+        player1_score: 1
+        player2_score: 0
+        status: finished
+
+  - name: Alice beats Carol
+    request:
+      url: "{base_url}/matches/{match_2_id}/result"
+      method: POST
+      json: *one_zero
+    response:
+      status_code: 200
+
+  - name: Alice beats Dave
+    request:
+      url: "{base_url}/matches/{match_3_id}/result"
+      method: POST
+      json: *one_zero
+    response:
+      status_code: 200
+
+  - name: Bob beats Carol
+    request:
+      url: "{base_url}/matches/{match_4_id}/result"
+      method: POST
+      json: *one_zero
+    response:
+      status_code: 200
+
+  - name: Bob beats Dave
+    request:
+      url: "{base_url}/matches/{match_5_id}/result"
+      method: POST
+      json: *one_zero
+    response:
+      status_code: 200
+
+  - name: Carol beats Dave
+    request:
+      url: "{base_url}/matches/{match_6_id}/result"
+      method: POST
+      json: *one_zero
+    response:
+      status_code: 200
+
+  - name: Verify the final leaderboard
+    request:
+      url: "{base_url}/tournaments/{tournament_id}/leaderboard"
+      method: GET
+    response:
+      status_code: 200
+      json:
+        count: 4
+        items:
+          - player_id: !anystr
+            nickname: Alice
+            played: 3
+            wins: 3
+            draws: 0
+            losses: 0
+            points: 9
+            score_for: 3
+            score_against: 0
+            score_difference: 3
+          - player_id: !anystr
+            nickname: Bob
+            played: 3
+            wins: 2
+            draws: 0
+            losses: 1
+            points: 6
+            score_for: 2
+            score_against: 1
+            score_difference: 1
+          - player_id: !anystr
+            nickname: Carol
+            played: 3
+            wins: 1
+            draws: 0
+            losses: 2
+            points: 3
+            score_for: 1
+            score_against: 2
+            score_difference: -1
+          - player_id: !anystr
+            nickname: Dave
+            played: 3
+            wins: 0
+            draws: 0
+            losses: 3
+            points: 0
+            score_for: 0
+            score_against: 3
+            score_difference: -3

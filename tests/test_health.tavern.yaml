@@ -1,0 +1,12 @@
+---
+test_name: Health endpoint reports that the API is ready
+
+stages:
+  - name: Check API health
+    request:
+      url: "{base_url}/health"
+      method: GET
+    response:
+      status_code: 200
+      json:
+        status: ok

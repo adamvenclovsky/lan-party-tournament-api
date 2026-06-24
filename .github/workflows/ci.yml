@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: pytest tests/unit
+
+      - name: Start API server
+        run: |
+          PYTHONPATH=src uvicorn app.main:app --host 127.0.0.1 --port 8000 > uvicorn.log 2>&1 &
+          echo $! > uvicorn.pid
+
+      - name: Wait for API health check
+        run: |
+          python - <<'PY'
+          import time
+          import httpx
+
+          for _ in range(30):
+              try:
+                  response = httpx.get("http://127.0.0.1:8000/health", timeout=1)
+                  if response.status_code == 200:
+                      raise SystemExit(0)
+              except httpx.HTTPError:
+                  pass
+              time.sleep(1)
+
+          raise SystemExit("API did not become healthy within 30 seconds")
+          PY
+
+      - name: Run Tavern API tests
+        run: pytest tests/*.tavern.yaml --tavern-global-cfg tests/tavern-global-cfg.yaml
+
+      - name: Show server log after failure
+        if: failure()
+        run: cat uvicorn.log

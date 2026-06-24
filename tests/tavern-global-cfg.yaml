@@ -1,0 +1,5 @@
+---
+name: LAN Party Tournament API test configuration
+description: Shared configuration for real-server Tavern tests
+variables:
+  base_url: http://127.0.0.1:8000
